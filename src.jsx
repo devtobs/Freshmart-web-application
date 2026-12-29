@@ -1,3 +1,4 @@
+import { mergeCatalog } from "./catalog";
 import { read, write } from "./storage";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -86,10 +87,52 @@ function App() {
     first = d.name.split(" ")[0],
     owned = d.shops.filter((x) => x.mine),
     count = Object.values(d.cart).reduce((a, b) => a + b, 0);
+  const [connected, connect] = useState(false);
+  useEffect(() => {
+    if (
+      !signed ||
+      ![
+        "Home",
+        "Marketplace",
+        "Stores",
+        "Store Front",
+        "Catalog",
+        "Dashboard",
+      ].includes(page)
+    )
+      return;
+    const controller = new AbortController();
+    fetch("/api/catalog", { signal: controller.signal })
+      .then(async (r) => {
+        if (!r.ok) throw Error();
+        const stores = await r.json();
+        if (!Array.isArray(stores)) throw Error();
+        if (!controller.signal.aborted) {
+          connect(true);
+          set((current) => mergeCatalog(current, stores));
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) connect(false);
+      });
+    return () => controller.abort();
+  }, [signed, page]);
   function save(part) {
     let data = { ...d, ...part };
-    if (!write("marts", JSON.stringify(data)))
+    if (
+      !write(
+        "marts",
+        JSON.stringify(data, function (k, v) {
+          return k === "image" && this.remote ? undefined : v;
+        }),
+      )
+    ) {
+      if (modal === "add" && read("marts")) {
+        T("Could not save. Browser storage is full. Try a smaller photo.");
+        return false;
+      }
       T("Changes will only last until you reload.");
+    }
     set(data);
     return true;
   }
@@ -205,6 +248,7 @@ function App() {
       value={{
         d,
         save,
+        connected,
         go,
         modal,
         M,

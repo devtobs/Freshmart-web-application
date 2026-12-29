@@ -19,3 +19,9 @@ Layout follows the supplied screenshots with substitute Pexels and Unsplash phot
 The React web demo uses JavaScript and TypeScript. When browser storage is unavailable, changes last only until reload. After npm run build, run python3 standalone.py to generate ../Fresh-Mart.html and node offline.mjs to test the three signup paths with storage disabled.
 
 SignupScreen.tsx is a starter React Native component sharing signup.ts with the web client. Supply register and onSuccess from a native host. Run npm run typecheck to check the TypeScript files. The independent Rust password validator is intended for future server integration. Run cargo test --manifest-path rust/Cargo.toml to check its rules.
+
+## Shared Marketplace preview on Vercel
+
+Connect a private Vercel Blob store to this project using the default BLOB_READ_WRITE_TOKEN variable. Set CATALOG_PUBLISH_KEY to a long random secret in Vercel's production environment and redeploy. Keep both values out of Git and client configuration. Only the project operator should have the publishing key.
+
+Open Catalog, select Publish store to Marketplace, and enter the publishing key. This publishes a public snapshot of the store name, category, color, open status, delivery fee, product names, prices, stock and photos. Repeat after changes, including closing a store. Other browsers load the snapshot on entering Marketplace. The preview reads up to 50 stores and each upload must fit Vercel's request size limit. Store editing and purchases remain browser-local. There is no automatic stock reconciliation or per-vendor authentication. For testing, run npm run build followed by node catalog-test.mjs for a two-browser test with a mocked catalog endpoint.

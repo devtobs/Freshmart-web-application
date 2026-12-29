@@ -105,7 +105,7 @@ function Like({ code }) {
     </button>
   );
 }
-function Card({ p }) {
+export function Card({ p }) {
   const { d, go, setQty, T } = useApp(),
     x = d.shops[p.shop],
     n = d.cart[p.id] || 0;
@@ -116,7 +116,7 @@ function Card({ p }) {
     <article className="card">
       <button className="photo" onClick={() => go("Product", p.id)}>
         <img src={p.image || x.logo || "/bags.svg"} alt={p.name} />
-        {!x.mine && (
+        {!x.mine && !x.remote && (
           <span>
             10% DISCOUNT
             <br />
@@ -199,7 +199,7 @@ export function Market() {
           : home
             ? Number(!!d.interests?.includes(d.shops[b.shop].category)) -
               Number(!!d.interests?.includes(d.shops[a.shop].category))
-            : 0,
+            : b.id - a.id,
     );
   const shops = d.shops
     .filter(
@@ -220,6 +220,25 @@ export function Market() {
           <>
             <h1>My stores</h1>
             <Tiles manage list={owned} />
+            {owned.map((store) => (
+              <section key={store.id}>
+                <h3>{store.name} · Products</h3>
+                <button
+                  className="outline"
+                  onClick={() => go("Store Front", store.id)}
+                >
+                  View storefront
+                </button>
+                <div className="grid">
+                  {d.products
+                    .filter((p) => p.shop === store.id && p.stock && store.open)
+                    .reverse()
+                    .map((p) => (
+                      <Card p={p} key={p.id} />
+                    ))}
+                </div>
+              </section>
+            ))}
           </>
         ) : (
           <Empty
@@ -466,7 +485,7 @@ export function Product() {
           <article className="sale">
             {!p.id && <h3>⚡ Flash Sales</h3>}
             <strong>{money(p.price)}</strong> per {p.unit || "item"}{" "}
-            {!x.mine && <s>{money(Math.round(p.price / 0.9))}</s>}
+            {!x.mine && !x.remote && <s>{money(Math.round(p.price / 0.9))}</s>}
             <p>
               + shipping from {money(x.fee)} to {d.area}
             </p>
