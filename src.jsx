@@ -364,7 +364,7 @@ function App() {
         </aside>
         <main
           inert={!!modal}
-          className={sellerHome ? "seller-home" : home ? "home" : ""}
+          className={sellerHome ? "home seller-home" : home ? "home" : ""}
         >
           <header>
             <button

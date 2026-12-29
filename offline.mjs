@@ -70,7 +70,8 @@ try {
       "toast-in",
     );
     await p.getByText("Create a new shop").first().waitFor();
-    assert.equal(await p.locator(".banner,.card,.filters,.tile").count(), 0);
+    assert(await p.locator(".home .banner").isVisible());
+    assert.equal(await p.locator(".card,.filters,.tile").count(), 0);
     const fits = async () =>
       assert(
         await p.evaluate(
@@ -98,7 +99,8 @@ try {
     await click("Switch shop");
     await p.locator(".tile").getByText("Oak Shop").waitFor();
     assert.equal(await p.locator(".tile").count(), 1);
-    assert.equal(await p.locator(".banner,.card,.filters").count(), 0);
+    assert(await p.locator(".home .banner").isVisible());
+    assert.equal(await p.locator(".card,.filters").count(), 0);
     await fits();
     assert.deepEqual(errors, []);
     await p.close();
