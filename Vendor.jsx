@@ -1,0 +1,506 @@
+import React, { useState } from "react";
+import {
+  Plus,
+  Check,
+  ArrowRight,
+  Store,
+  Package,
+  LoaderCircle,
+  CreditCard,
+  ShoppingBag,
+  Coins,
+} from "lucide-react";
+import { useApp, cats, Steps, money, Empty } from "./common";
+import { Tiles } from "./Shop";
+import { Orders } from "./Orders";
+function Upload({ label, set }) {
+  return (
+    <label className="upload">
+      {label}
+      <input
+        type="file"
+        accept="image/*"
+        onChange={(e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => set(reader.result);
+          reader.readAsDataURL(file);
+        }}
+      />
+    </label>
+  );
+}
+export function Wizard() {
+  const { d, save, go, M } = useApp(),
+    [step, S] = useState(0),
+    [name, N] = useState(""),
+    [category, C] = useState(cats[0]),
+    [color, B] = useState("#1fc763"),
+    [logo, L] = useState(""),
+    [tagline, T] = useState(""),
+    [items, I] = useState([{}]),
+    [id, X] = useState(null);
+  const slug = name.trim().toLowerCase().replace(/\s+/g, "-");
+  function launch(e) {
+    e.preventDefault();
+    if (step < 2) return S(step + 1);
+    const id = d.shops.length,
+      shop = {
+        id,
+        name: name.trim(),
+        color,
+        logo,
+        tagline,
+        category,
+        fee: 500,
+        open: true,
+        mine: true,
+      };
+    const products = items
+      .filter((p) => p.name?.trim())
+      .map((p, i) => ({
+        ...p,
+        id: d.products.length + i,
+        price: +p.price,
+        shop: id,
+        stock: 1,
+        category,
+      }));
+    if (
+      save({
+        shops: [...d.shops, shop],
+        products: [...d.products, ...products],
+      })
+    ) {
+      X(id);
+      S(3);
+      setTimeout(() => S(4), 950);
+    }
+  }
+  return (
+    <form onSubmit={launch}>
+      <Steps
+        names={["Store basics", "Branding", "First products", "Launch"]}
+        index={step}
+      />
+      <h2>
+        {
+          [
+            "Let's build your store",
+            "Make it yours",
+            "Add your first products",
+          ][step]
+        }
+      </h2>
+      {step === 0 && (
+        <>
+          <p>Takes about 10 minutes. You can change everything later.</p>
+          <label>
+            Store name
+            <input
+              required
+              pattern=".*\S.*"
+              value={name}
+              placeholder="Green Fields Farm"
+              onChange={(e) => N(e.target.value)}
+            />
+          </label>
+          <small>
+            Your store URL · <i>freshmarts.com/{slug || "your-store"}</i>
+          </small>
+          <label>
+            What do you sell?
+            <select value={category} onChange={(e) => C(e.target.value)}>
+              {cats.map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+          </label>
+        </>
+      )}
+      {step === 1 && (
+        <>
+          <p>
+            Pick your logo and colors. Shoppers will see this on your
+            storefront.
+          </p>
+          Theme Picker
+          <div className="palette">
+            {[
+              "#1fc763",
+              "#9235ef",
+              "#ffffff",
+              "#e33944",
+              "#238eef",
+              "#db2363",
+            ].map((x, i) => (
+              <button type="button" key={x} onClick={() => B(x)}>
+                <b style={{ background: x }}>{color === x && <Check />}</b>
+                {["Emerald", "Violet", "White", "Crimson", "Ocean", "Rose"][i]}
+              </button>
+            ))}
+            <label>
+              <input
+                type="color"
+                value={color}
+                onChange={(e) => B(e.target.value)}
+              />
+              Custom
+            </label>
+          </div>
+          <div className="row">
+            {logo ? (
+              <img src={logo} className="avatar" />
+            ) : (
+              <b style={{ background: color }}>
+                {name.slice(0, 2).toUpperCase()}
+              </b>
+            )}
+            <Upload label="Upload logo" set={L} />
+          </div>
+          <label>
+            Tagline
+            <textarea
+              placeholder="Farm-picked produce delivered across the states"
+              value={tagline}
+              onChange={(e) => T(e.target.value)}
+            />
+          </label>
+        </>
+      )}
+      {step === 2 && (
+        <>
+          <p>Start with 1–3 items. You can add more later from your catalog.</p>
+          {items.map((p, i) => (
+            <div className="pair" key={i}>
+              {["name", "price"].map((k) => (
+                <label key={k}>
+                  Product {k}
+                  <input
+                    required={!!(p.name || p.price)}
+                    pattern={k === "name" ? ".*\\S.*" : undefined}
+                    min="1"
+                    type={k === "price" ? "number" : "text"}
+                    value={p[k] || ""}
+                    onChange={(e) =>
+                      I(
+                        items.map((a) =>
+                          a === p ? { ...p, [k]: e.target.value } : a,
+                        ),
+                      )
+                    }
+                  />
+                </label>
+              ))}
+            </div>
+          ))}
+          {items.length < 3 && (
+            <button
+              className="green"
+              type="button"
+              onClick={() => I([...items, {}])}
+            >
+              + Add another product
+            </button>
+          )}
+          <article>
+            Leave blank to launch with a draft catalog. Each starter product
+            begins with one unit.
+          </article>
+        </>
+      )}
+      {step < 3 ? (
+        <footer className="row">
+          <button
+            type="button"
+            className="outline push"
+            onClick={() => (step ? S(step - 1) : M(null))}
+          >
+            {step ? "Back" : "Cancel"}
+          </button>
+          <button className="primary">
+            Continue <ArrowRight />
+          </button>
+        </footer>
+      ) : step === 3 ? (
+        <center>
+          <LoaderCircle className="spin" />
+          <h2>Setting up your store …</h2>
+          <p>Creating your storefront and publishing your first products.</p>
+        </center>
+      ) : (
+        <center>
+          <Check className="success" />
+          <h2>Your store is live!</h2>
+          <i>freshmarts.com/{slug}</i>
+          <footer>
+            <button
+              type="button"
+              className="outline"
+              onClick={() => go("Store Front", id)}
+            >
+              View live store
+            </button>{" "}
+            <button
+              type="button"
+              className="primary"
+              onClick={() => go("Dashboard", id)}
+            >
+              Go to dashboard <ArrowRight />
+            </button>
+          </footer>
+        </center>
+      )}
+    </form>
+  );
+}
+export function Editor() {
+  const { d, shop, M, save, modal, T } = useApp(),
+    add = modal === "add",
+    [image, I] = useState("");
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = Object.fromEntries(new FormData(e.target));
+        if (
+          save(
+            add
+              ? {
+                  products: [
+                    ...d.products,
+                    {
+                      ...data,
+                      price: +data.price,
+                      stock: +data.stock,
+                      id: d.products.length,
+                      shop: shop.id,
+                      image,
+                    },
+                  ],
+                }
+              : {
+                  shops: d.shops.map((x) =>
+                    x === shop
+                      ? {
+                          ...x,
+                          ...data,
+                          fee: +data.fee,
+                          logo: image || shop.logo,
+                        }
+                      : x,
+                  ),
+                },
+          )
+        ) {
+          M(null);
+          T(add ? "Product saved" : "Store updated");
+        }
+      }}
+    >
+      <h2>{add ? "Add Product" : "Edit storefront"}</h2>
+      {Object.entries(
+        add
+          ? {
+              name: "Product name",
+              price: "Price (₦)",
+              stock: "Stock quantity",
+              category: "Category",
+            }
+          : {
+              name: "Store name",
+              category: "Category",
+              fee: "Delivery fee",
+              color: "Accent color",
+              tagline: "Tagline",
+            },
+      ).map(([key, x]) => (
+        <label key={key}>
+          {x}
+          <input
+            name={key}
+            required={key !== "tagline"}
+            type={
+              ["price", "stock", "fee"].includes(key)
+                ? "number"
+                : key === "color"
+                  ? "color"
+                  : "text"
+            }
+            min={key === "fee" ? 0 : 1}
+            defaultValue={!add || key === "category" ? shop[key] : ""}
+          />
+        </label>
+      ))}
+      <Upload label={add ? "Product image" : "Upload logo"} set={I} />
+      <footer className="row">
+        <button type="button" onClick={() => M(null)}>
+          Cancel
+        </button>
+        <button className="primary push">
+          {add ? "Save product" : "Save changes"}
+        </button>
+      </footer>
+    </form>
+  );
+}
+export function Vendor() {
+  const {
+    d,
+    owned,
+    go,
+    hub,
+    avatar,
+    shop: s,
+    page,
+    first,
+    M,
+    save,
+    query,
+  } = useApp();
+  if (hub)
+    return (
+      <>
+        <p>MY STORES</p>
+        <h1>Manage your shops</h1>
+        <article className="profile">
+          {avatar}
+          <div>
+            {d.name}
+            <p>Building honest businesses, one shop at a time.</p>
+          </div>
+        </article>
+        <h3>
+          Your shops　
+          <Store />
+        </h3>
+        {!owned.length && (
+          <p>
+            You haven’t created a shop yet. Tap “Create a new shop” to get
+            started.
+          </p>
+        )}
+        <Tiles manage list={owned} />
+      </>
+    );
+  const rows = d.products.filter((p) => p.shop === s.id),
+    orders = d.orders.filter((o) => o.shop === s.id && o.status === 3),
+    total = orders.reduce((sum, o) => sum + o.sum, 0);
+  function update(data) {
+    save({ shops: d.shops.map((x) => (x === s ? { ...s, ...data } : x)) });
+  }
+  if (page === "Orders") return <Orders />;
+  if (page === "Catalog")
+    return (
+      <>
+        <h1>Catalog</h1>
+        {!rows.length ? (
+          <Empty
+            label="No products yet"
+            action="Add Product"
+            fn={() => M("add")}
+          />
+        ) : (
+          rows
+            .filter((p) => p.name.toLowerCase().includes(query.toLowerCase()))
+            .map((p) => (
+              <article className="row" key={p.id}>
+                {p.name} · {money(p.price)} · {p.stock} in stock
+                <button
+                  className="outline push"
+                  onClick={() =>
+                    save({
+                      products: d.products.map((x) =>
+                        x === p ? { ...p, stock: p.stock + 1 } : x,
+                      ),
+                    })
+                  }
+                >
+                  + Stock
+                </button>
+              </article>
+            ))
+        )}
+      </>
+    );
+  if (["Settings", "Store Builder"].includes(page))
+    return (
+      <>
+        <h1>{page}</h1>
+        <article className="storeBanner" style={{ background: s.color }}>
+          {s.logo && <img className="avatar" src={s.logo} />}
+          <h2>{s.name}</h2>
+          {s.tagline}
+        </article>
+        <button className="primary" onClick={() => M("edit")}>
+          Edit storefront
+        </button>
+        <button onClick={() => update({ open: !s.open })}>
+          {s.open ? "Close" : "Open"} shop
+        </button>
+        <button onClick={() => go("Store Front", s.id)}>View live store</button>
+      </>
+    );
+  return (
+    <>
+      <p>WELCOME BACK, {first.toUpperCase()}</p>
+      <h1>{page === "Dashboard" ? "Store dashboard" : page}</h1>
+      <div className="grid stats">
+        {[
+          "Total revenue",
+          "Orders fulfilled",
+          "Live products",
+          "Available payout",
+        ].map((x, i) => {
+          const Icon = [Coins, ShoppingBag, Package, CreditCard][i];
+          return (
+            <article key={x} className="row">
+              <Icon />
+              <span>
+                <small>{x}</small>
+                {
+                  [
+                    money(total),
+                    orders.length,
+                    rows.filter((p) => p.stock && s.open).length,
+                    money(total - (s.paid || 0)),
+                  ][i]
+                }
+              </span>
+            </article>
+          );
+        })}
+      </div>
+      {page === "Payouts" && (
+        <button
+          disabled={!total || total === s.paid}
+          className="primary"
+          onClick={() => update({ paid: total })}
+        >
+          Request demo payout
+        </button>
+      )}
+      <div className="dashboard">
+        <div>
+          <Orders recent />
+        </div>
+        <article>
+          Quick actions
+          {["Add product", "Edit storefront", "Request payout"].map((x, i) => (
+            <button
+              className="choice"
+              key={x}
+              onClick={() =>
+                i ? go(i === 1 ? "Store Builder" : "Payouts", s.id) : M("add")
+              }
+            >
+              <Plus />
+              {x}
+            </button>
+          ))}
+        </article>
+      </div>
+    </>
+  );
+}
