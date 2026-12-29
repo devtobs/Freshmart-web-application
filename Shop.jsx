@@ -212,6 +212,21 @@ export function Market() {
     .sort((a, b) =>
       sort === "low" ? a.fee - b.fee : sort === "high" ? b.fee - a.fee : 0,
     );
+  if (home && d.role === 0) {
+    return owned.length ? (
+      <>
+        <h1>My stores</h1>
+        <Tiles manage list={owned} />
+      </>
+    ) : (
+      <Empty
+        label="Your shop"
+        copy="You haven’t created a shop yet."
+        action="Create a new shop"
+        fn={create}
+      />
+    );
+  }
   function heading(text, label, target) {
     return (
       <div className="sectionTitle">
@@ -232,16 +247,7 @@ export function Market() {
         <>
           <Banner />
           {heading("Shop by vendor", "Stores near you", "Stores")}
-          {d.role === 0 && !owned.length ? (
-            <Empty
-              label="Your shop"
-              copy="You haven’t created a shop yet."
-              action="Create a new shop"
-              fn={create}
-            />
-          ) : (
-            <Tiles list={[...owned, ...d.shops.filter((x) => !x.mine)]} />
-          )}
+          <Tiles list={[...owned, ...d.shops.filter((x) => !x.mine)]} />
           {heading("Curated for you", "Freshly added", "Marketplace")}
         </>
       ) : front ? (

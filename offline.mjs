@@ -7,7 +7,10 @@ const b = await chromium.launch({
 try {
   for (const method of ["Google", "Apple", "email"]) {
     const p = await b.newPage({
-      viewport: { width: method === "Apple" ? 390 : 1440, height: 844 },
+      viewport: {
+        width: method === "Apple" ? 390 : method === "Google" ? 768 : 1440,
+        height: 844,
+      },
     });
     p.setDefaultTimeout(3000);
     const errors = [];
@@ -66,7 +69,37 @@ try {
         .evaluate((el) => getComputedStyle(el).animationName),
       "toast-in",
     );
-    await p.getByText("Freshly added").first().waitFor();
+    await p.getByText("Create a new shop").first().waitFor();
+    assert.equal(await p.locator(".banner,.card,.filters,.tile").count(), 0);
+    const fits = async () =>
+      assert(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        method + " overflow",
+      );
+    await fits();
+    await click("Open Marketplace");
+    await p.locator(".card").first().waitFor();
+    await fits();
+    if (await p.locator(".menu").isVisible()) await click("Menu");
+    await p
+      .locator("aside")
+      .getByRole("button", { name: "Home", exact: true })
+      .click();
+    await click("Create a new shop");
+    await p.getByLabel("Store name").fill("Oak Shop");
+    for (let i = 0; i < 3; i++) {
+      await fits();
+      await click("Continue");
+    }
+    await click("Go to dashboard");
+    await fits();
+    await click("Switch shop");
+    await p.locator(".tile").getByText("Oak Shop").waitFor();
+    assert.equal(await p.locator(".tile").count(), 1);
+    assert.equal(await p.locator(".banner,.card,.filters").count(), 0);
+    await fits();
     assert.deepEqual(errors, []);
     await p.close();
   }

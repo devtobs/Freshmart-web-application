@@ -81,6 +81,8 @@ function App() {
         "Settings",
       ].includes(page),
     home = page === "Home",
+    seller = d.role === 0,
+    sellerHome = seller && home,
     first = d.name.split(" ")[0],
     owned = d.shops.filter((x) => x.mine),
     count = Object.values(d.cart).reduce((a, b) => a + b, 0);
@@ -100,6 +102,7 @@ function App() {
     scrollTo(0, 0);
   }
   function go(page, id) {
+    if (seller && page === "My Stores") page = "Home";
     try {
       history.pushState({ page, id }, "");
     } catch {
@@ -180,20 +183,22 @@ function App() {
         "Analytics",
         "Settings",
       ]
-    : hub
-      ? ["Fresh assistant", "Notifications", "Settings", "Help center"]
-      : [
-          "Home",
-          "Marketplace",
-          "My cart",
-          "Orders",
-          "Stores",
-          "Favorites",
-          "Fresh assistant",
-          "Notifications",
-          "Settings",
-          "Help center",
-        ];
+    : sellerHome
+      ? ["Home", "Marketplace", "Notifications", "Settings", "Help center"]
+      : hub
+        ? ["Fresh assistant", "Notifications", "Settings", "Help center"]
+        : [
+            "Home",
+            "Marketplace",
+            "My cart",
+            "Orders",
+            "Stores",
+            "Favorites",
+            "Fresh assistant",
+            "Notifications",
+            "Settings",
+            "Help center",
+          ];
   const avatar = <img className="avatar" src={pic(2379004)} alt="" />;
   return (
     <Context.Provider
@@ -254,25 +259,33 @@ function App() {
                 {avatar}
                 <span>
                   {d.name}
-                  <small>{hub ? "My stores" : "Shopper account"}</small>
+                  <small>
+                    {seller
+                      ? "Seller account"
+                      : hub
+                        ? "My stores"
+                        : "Shopper account"}
+                  </small>
                 </span>
                 <ChevronsUpDown className="push" />
               </button>
-              <button
-                className={"console " + (home ? "white" : "")}
-                onClick={() => go("My Stores")}
-              >
-                <Store />
-                <span>
-                  Vendor Console
-                  <small>
-                    {owned.length || hub
-                      ? "My stores"
-                      : "Start selling on Fresh Marts"}
-                  </small>
-                </span>
-                <ChevronRight className="push" />
-              </button>
+              {!sellerHome && (
+                <button
+                  className={"console " + (home ? "white" : "")}
+                  onClick={() => go("My Stores")}
+                >
+                  <Store />
+                  <span>
+                    Vendor Console
+                    <small>
+                      {owned.length || hub
+                        ? "My stores"
+                        : "Start selling on Fresh Marts"}
+                    </small>
+                  </span>
+                  <ChevronRight className="push" />
+                </button>
+              )}
             </>
           )}
           {nav.map((name, i) => {
@@ -332,8 +345,11 @@ function App() {
             <LogOut />
             Log out
           </button>
-          {vendor || hub ? (
-            <button className="outline bottom" onClick={() => go("Home")}>
+          {sellerHome ? null : vendor || hub ? (
+            <button
+              className="outline bottom"
+              onClick={() => go("Marketplace")}
+            >
               <ArrowLeft />
               Back to Marketplace
             </button>
@@ -346,7 +362,10 @@ function App() {
             </button>
           )}
         </aside>
-        <main inert={!!modal} className={home ? "home" : ""}>
+        <main
+          inert={!!modal}
+          className={sellerHome ? "seller-home" : home ? "home" : ""}
+        >
           <header>
             <button
               className="menu"
@@ -381,7 +400,7 @@ function App() {
               />
               <kbd>/</kbd>
             </form>
-            {vendor ? (
+            {sellerHome ? null : vendor ? (
               <button className="white" onClick={() => M("add")}>
                 <Plus /> Add a product
               </button>
@@ -396,13 +415,22 @@ function App() {
             >
               <Bell />
             </button>
-            <button
-              aria-label="Fresh assistant"
-              onClick={() => go("Fresh assistant")}
-            >
-              <Sparkles color="orchid" fill="orchid" />
-            </button>
-            {vendor || hub ? (
+            {!sellerHome && (
+              <button
+                aria-label="Fresh assistant"
+                onClick={() => go("Fresh assistant")}
+              >
+                <Sparkles color="orchid" fill="orchid" />
+              </button>
+            )}
+            {sellerHome ? (
+              <button
+                aria-label="Open Marketplace"
+                onClick={() => go("Marketplace")}
+              >
+                <Store />
+              </button>
+            ) : vendor || hub ? (
               <button aria-label="Switch shop" onClick={() => go("My Stores")}>
                 {avatar}
                 <span>

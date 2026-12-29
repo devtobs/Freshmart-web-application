@@ -82,7 +82,6 @@ button {
 button:not(.primary, .choice, .auth button):hover,
 summary:hover {
   filter: brightness(1.2);
-  text-decoration: underline;
 }
 button:disabled {
   opacity: 0.48;
@@ -1401,4 +1400,52 @@ footer:not(.auth footer) {
 }
 .primary:enabled:is(:hover,:active), .auth .actions .primary:enabled:is(:hover,:active) {
   background-color: #38aa5b;
+}
+
+a, button, summary {
+  text-decoration: none;
+}
+header button[aria-label]:has(> svg) {
+  padding: 12px;
+  min-width: 44px;
+  min-height: 44px;
+}
+header button:hover {
+  background: var(--field);
+}
+.like, .quick {
+  padding: 10px;
+}
+.seller-home .empty {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 60dvh;
+  padding: 24px 0;
+}
+.seller-home .empty > svg {
+  width: 68px;
+  height: 68px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--tint);
+}
+.seller-home .empty h3 { margin: 18px 0 0; }
+.seller-home .empty p { margin: 8px 0 22px; }
+.seller-home .rail {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr));
+}
+.seller-home .rail button { width: 100%; overflow-wrap: anywhere; }
+@media (max-width: 950px) {
+  header form, header input { min-width: 0; }
+  header { gap: 2px; padding-inline: 8px; }
+}
+@media (max-width: 480px) {
+  header .white { padding: 8px; font-size: 12px; }
+  .grid:not(.stores), .stores { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 360px) {
+  .grid:not(.stores), .stores { grid-template-columns: 1fr; }
 }
