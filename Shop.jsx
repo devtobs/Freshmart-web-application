@@ -4,6 +4,7 @@ import {
   Heart,
   Plus,
   ChevronRight,
+  ChevronDown,
   ArrowRight,
   List,
   LayoutGrid,
@@ -30,7 +31,7 @@ function Banner() {
       {home && (
         <div>
           <button className="delivery" onClick={() => go("Settings")}>
-            🟢 Delivering to　 Home ﹀
+            <span aria-hidden="true" /> Delivering to <strong>Home</strong> <ChevronDown aria-hidden="true" />
           </button>
           <h1>Good Morning, {first} 🥕🫑</h1>Thoughtful groceries and good
           finds, delivered to your doorstep.
