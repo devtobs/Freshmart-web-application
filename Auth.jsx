@@ -1,3 +1,4 @@
+import { passwordChecks } from "./signup";
 import React, { useState } from "react";
 import {
   Mail,
@@ -32,19 +33,20 @@ export default function Auth({ enter }) {
   const up = step === 0,
     login = step < 0,
     setup = step > 0,
-    checks = [pw.length >= 8, /[A-Z]/.test(pw), /[^a-zA-Z0-9\s]/.test(pw)];
-  function next() {
+    checks = passwordChecks(pw);
+  function next(action = "email") {
     if (busy) return;
+    M("");
     if (setup && step < 4) return S(step + 1);
-    B(true);
+    B(action);
     setTimeout(() => {
       B(false);
-      M("");
       if (up) {
         S(1);
         P("");
+        window.scrollTo(0, 0);
       } else enter(login ? {} : profile, keep);
-    }, 750);
+    }, 280);
   }
   function field(label, Icon, key, placeholder, type = "text") {
     return (
@@ -93,6 +95,8 @@ export default function Auth({ enter }) {
     <div className="auth">
       <section>
         <form
+          onInvalid={(e) => M(e.target.validationMessage)}
+          onInput={() => M("")}
           onSubmit={(e) => {
             e.preventDefault();
             if (up && checks.includes(false))
@@ -100,213 +104,243 @@ export default function Auth({ enter }) {
             next();
           }}
         >
-          {setup && (
-            <>
-              Let's get you set up
-              <p>
-                Step {step} of 4 —{" "}
-                {["", "Profile", "Role", "Address", "Interests"][step]}
-              </p>
-              <div className="bars">
-                {[1, 2, 3, 4].map((i) => (
-                  <span key={i} className={step >= i ? "done" : ""} />
-                ))}
-              </div>
-            </>
-          )}
-          <h1>{title}</h1>
-          <p>
-            {
-              [
-                "Sign in to pick up where you left off.",
-                "Shop every store in one cart, or start selling today.",
-                "Your name appears on your profile and orders.",
-                "You can always change this later.",
-                "Add your default delivery address. You can add more addresses after setup.",
-                "Pick a few categories and we’ll tailor your home page.",
-              ][step + 1]
-            }
-          </p>
-          {!setup && (
-            <>
-              <div className="pair">
-                {["Google", "Apple"].map((x, i) => (
-                  <button type="button" key={x} onClick={next}>
-                    {i ? (
-                      <svg viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M17 1q0 5-5 5 0-4 5-5M21 9q-5 4 0 8-3 7-6 5-3-1-6 0C3 24-1 3 10 7c4 2 6-4 11 2" />
-                      </svg>
-                    ) : (
-                      <strong className="google">G</strong>
-                    )}
-                    Sign up with {x}
-                  </button>
-                ))}
-              </div>
-              <div className="or">
-                <span>Or</span>
-              </div>
-              {field("Email address", Mail, null, "James@example.com", "email")}
-              {field(
-                "Password",
-                Lock,
-                null,
-                "••••••••••",
-                show ? "text" : "password",
-              )}
-              {up &&
-                checks.map((ok, i) => (
-                  <small className={ok ? "green" : ""} key={i}>
-                    {ok ? "✓" : "○"}　
-                    {
-                      [
-                        "Minimum of 8 characters",
-                        "1 uppercase letter",
-                        "At least one special character",
-                      ][i]
-                    }
-                  </small>
-                ))}
-              <div className="row">
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={keep}
-                    onChange={(e) => K(e.target.checked)}
-                  />{" "}
-                  Keep me signed in
-                </label>
-                <button
-                  type="button"
-                  className="push"
-                  onClick={() =>
-                    M(
-                      "Demo only. Use any sample email and password to sign in.",
-                    )
-                  }
-                >
-                  Forgot password?
-                </button>
-              </div>
-            </>
-          )}
-          {step === 1 && (
-            <>
-              {field("Full name", User, "name")}
-              {field("Phone number", Smartphone, "phone", "+234", "tel")}
-            </>
-          )}
-          {step === 2 &&
-            ["I want to sell", "I'm here to shop", "Both"].map((x, i) => {
-              const Icon = [Store, ShoppingBag, ShoppingCart][i];
-              return (
-                <button
-                  type="button"
-                  className="choice"
-                  aria-pressed={profile.role === i}
-                  key={x}
-                  onClick={() => D({ ...profile, role: i })}
-                >
-                  <Icon />
-                  <span>
-                    {x}
-                    <small>
+          <fieldset
+            disabled={!!busy}
+            style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
+          >
+            {setup && (
+              <>
+                Let's get you set up
+                <p>
+                  Step {step} of 4 —{" "}
+                  {["", "Profile", "Role", "Address", "Interests"][step]}
+                </p>
+                <div className="bars">
+                  {[1, 2, 3, 4].map((i) => (
+                    <span key={i} className={step >= i ? "done" : ""} />
+                  ))}
+                </div>
+              </>
+            )}
+            <h1>{title}</h1>
+            <p>
+              {
+                [
+                  "Sign in to pick up where you left off.",
+                  "Shop every store in one cart, or start selling today.",
+                  "Your name appears on your profile and orders.",
+                  "You can always change this later.",
+                  "Add your default delivery address. You can add more addresses after setup.",
+                  "Pick a few categories and we’ll tailor your home page.",
+                ][step + 1]
+              }
+            </p>
+            {!setup && (
+              <>
+                <div className="pair">
+                  {["Google", "Apple"].map((x, i) => (
+                    <button
+                      type="button"
+                      key={x}
+                      onClick={() => next(x)}
+                      aria-busy={busy === x}
+                    >
+                      {busy === x ? (
+                        <LoaderCircle className="spin" />
+                      ) : i ? (
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M17 1q0 5-5 5 0-4 5-5M21 9q-5 4 0 8-3 7-6 5-3-1-6 0C3 24-1 3 10 7c4 2 6-4 11 2" />
+                        </svg>
+                      ) : (
+                        <strong aria-hidden="true" className="google">G</strong>
+                      )}
+                      {busy === x
+                        ? up
+                          ? "Creating account…"
+                          : "Signing in…"
+                        : (up ? "Sign up with " : "Sign in with ") + x}
+                    </button>
+                  ))}
+                </div>
+                <div className="or">
+                  <span>Or</span>
+                </div>
+                {field(
+                  "Email address",
+                  Mail,
+                  null,
+                  "James@example.com",
+                  "email",
+                )}
+                {field(
+                  "Password",
+                  Lock,
+                  null,
+                  "••••••••••",
+                  show ? "text" : "password",
+                )}
+                {up &&
+                  checks.map((ok, i) => (
+                    <small className={ok ? "green" : ""} key={i}>
+                      {ok ? "✓" : "○"}　
                       {
                         [
-                          "Open a store and reach customers",
-                          "Browse and buy from local vendors.",
-                          "Shop and sell on the same account",
+                          "Minimum of 8 characters",
+                          "1 uppercase letter",
+                          "At least one special character",
                         ][i]
                       }
                     </small>
-                  </span>
-                  {profile.role === i && <Check className="push" />}
-                </button>
-              );
-            })}
-          {step === 3 && (
-            <>
-              {field("Street address", MapPin, "street")}
-              <label>
-                City
-                <select>
-                  <option>Lagos</option>
-                </select>
-              </label>
-            </>
-          )}
-          {step === 4 && (
-            <div className="pair">
-              {cats.slice(0, 6).map((x) => {
-                const on = profile.interests.includes(x);
-                return (
+                  ))}
+                <div className="row">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={keep}
+                      onChange={(e) => K(e.target.checked)}
+                    />{" "}
+                    Keep me signed in
+                  </label>
                   <button
-                    key={x}
                     type="button"
-                    className="choice"
-                    aria-pressed={on}
+                    className="push"
                     onClick={() =>
-                      D({
-                        ...profile,
-                        interests: on
-                          ? profile.interests.filter((y) => y !== x)
-                          : [...profile.interests, x],
-                      })
+                      M(
+                        "Demo only. Use any sample email and password to sign in.",
+                      )
                     }
                   >
-                    {x}
-                    {on && <Check className="push" />}
+                    Forgot password?
+                  </button>
+                </div>
+              </>
+            )}
+            {step === 1 && (
+              <>
+                {field("Full name", User, "name")}
+                {field("Phone number", Smartphone, "phone", "+234", "tel")}
+              </>
+            )}
+            {step === 2 &&
+              ["I want to sell", "I'm here to shop", "Both"].map((x, i) => {
+                const Icon = [Store, ShoppingBag, ShoppingCart][i];
+                return (
+                  <button
+                    type="button"
+                    className="choice"
+                    aria-pressed={profile.role === i}
+                    key={x}
+                    onClick={() => D({ ...profile, role: i })}
+                  >
+                    <Icon />
+                    <span>
+                      {x}
+                      <small>
+                        {
+                          [
+                            "Open a store and reach customers",
+                            "Browse and buy from local vendors.",
+                            "Shop and sell on the same account",
+                          ][i]
+                        }
+                      </small>
+                    </span>
+                    {profile.role === i && <Check className="push" />}
                   </button>
                 );
               })}
-            </div>
-          )}
-          {message && <p>{message}</p>}
-          <div className="row actions">
-            {setup && step > 1 && (
-              <button type="button" disabled={busy} onClick={() => S(step - 1)}>
-                Back
-              </button>
+            {step === 3 && (
+              <>
+                {field("Street address", MapPin, "street")}
+                <label>
+                  City
+                  <select>
+                    <option>Lagos</option>
+                  </select>
+                </label>
+              </>
             )}
-            <button className="primary" disabled={busy}>
-              {busy ? (
-                <>
-                  <LoaderCircle className="spin" />
-                  {up
-                    ? "Creating your account…"
-                    : login
-                      ? "Signing in…"
-                      : "Finishing up…"}
-                </>
-              ) : (
-                <>
-                  {login
-                    ? "Sign in"
-                    : up
-                      ? "Sign up"
-                      : step === 4
-                        ? "Start exploring"
-                        : "Continue"}
-                  <ArrowRight />
-                </>
+            {step === 4 && (
+              <div className="pair">
+                {cats.slice(0, 6).map((x) => {
+                  const on = profile.interests.includes(x);
+                  return (
+                    <button
+                      key={x}
+                      type="button"
+                      className="choice"
+                      aria-pressed={on}
+                      onClick={() =>
+                        D({
+                          ...profile,
+                          interests: on
+                            ? profile.interests.filter((y) => y !== x)
+                            : [...profile.interests, x],
+                        })
+                      }
+                    >
+                      {x}
+                      {on && <Check className="push" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {message && <p role="alert">{message}</p>}
+            <div className="row actions">
+              {setup && step > 1 && (
+                <button
+                  type="button"
+                  disabled={!!busy}
+                  onClick={() => S(step - 1)}
+                >
+                  Back
+                </button>
               )}
-            </button>
-          </div>
-          {!setup && (
-            <center>
-              {login ? "New to Fresh Marts?" : "Already have an account?"}{" "}
               <button
-                type="button"
-                className="green"
-                onClick={() => {
-                  S(login ? 0 : -1);
-                  M("");
-                }}
+                className="primary"
+                aria-busy={busy === "email"}
+                disabled={!!busy}
               >
-                {login ? "Create an account" : "Sign in"}
+                {busy === "email" ? (
+                  <>
+                    <LoaderCircle className="spin" />
+                    {up
+                      ? "Creating your account…"
+                      : login
+                        ? "Signing in…"
+                        : "Finishing up…"}
+                  </>
+                ) : (
+                  <>
+                    {login
+                      ? "Sign in"
+                      : up
+                        ? "Sign up"
+                        : step === 4
+                          ? "Start exploring"
+                          : "Continue"}
+                    <ArrowRight />
+                  </>
+                )}
               </button>
-            </center>
-          )}
+            </div>
+            {!setup && (
+              <center>
+                {login ? "New to Fresh Marts?" : "Already have an account?"}{" "}
+                <button
+                  type="button"
+                  className="green"
+                  onClick={() => {
+                    S(login ? 0 : -1);
+                    M("");
+                  }}
+                >
+                  {login ? "Create an account" : "Sign in"}
+                </button>
+              </center>
+            )}
+          </fieldset>
         </form>
         <footer>
           Interactive demo · Use sample details only.

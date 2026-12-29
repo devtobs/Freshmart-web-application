@@ -1349,3 +1349,4 @@ footer:not(.auth footer) {
     font-size: 20px;
   }
 }
+.auth button[aria-busy="true"] {opacity:1;cursor:progress}

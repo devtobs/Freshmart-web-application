@@ -11,7 +11,7 @@ try {
   const p = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   p.setDefaultTimeout(3000);
   p.on("pageerror", console.error);
-  await p.goto(server.resolvedUrls.local[0]);
+  await p.goto(server.resolvedUrls.local[0], {timeout:30000});
   const click = (name) => p.getByRole("button", { name }).first().click();
   const see = (text) => p.getByText(text).first().waitFor();
 const snap=async name=>{await p.evaluate(()=>document.fonts.ready);await p.screenshot({path:'/tmp/'+name+'.png',fullPage:true})}

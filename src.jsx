@@ -1,3 +1,4 @@
+import { read, write } from "./storage";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/dm-sans";
@@ -53,9 +54,11 @@ const initial = {
 };
 function App() {
   const [d, set] = useState(
-      () => JSON.parse(localStorage.marts || "null") || initial,
+      () => JSON.parse(read("marts") || "null") || initial,
     ),
-    [signed, sign] = useState(!!(sessionStorage.enter || localStorage.enter)),
+    [signed, sign] = useState(
+      !!(read("enter", "sessionStorage") || read("enter")),
+    ),
     [route, R] = useState({ page: "Home" }),
     [modal, M] = useState(null),
     [query, Q] = useState(""),
@@ -83,16 +86,10 @@ function App() {
     count = Object.values(d.cart).reduce((a, b) => a + b, 0);
   function save(part) {
     let data = { ...d, ...part };
-    try {
-      localStorage.marts = JSON.stringify(data);
-      set(data);
-      return true;
-    } catch {
-      alert(
-        "Browser storage full. Try a smaller image. Your saved orders are safe.",
-      );
-      return false;
-    }
+    if (!write("marts", JSON.stringify(data)))
+      T("Changes will only last until you reload.");
+    set(data);
+    return true;
   }
   function visit(next) {
     R(next);
@@ -103,11 +100,19 @@ function App() {
     scrollTo(0, 0);
   }
   function go(page, id) {
-    history.pushState({ page, id }, "");
+    try {
+      history.pushState({ page, id }, "");
+    } catch {
+      /* Embedded previews may block history. */
+    }
     visit({ page, id });
   }
   useEffect(() => {
-    history.replaceState({ page: "Home" }, "");
+    try {
+      history.replaceState({ page: "Home" }, "");
+    } catch {
+      /* Embedded previews may block history. */
+    }
     window.onpopstate = (e) => visit(e.state || { page: "Home" });
     window.onkeydown = (e) => {
       if (e.key === "Escape") {
@@ -154,7 +159,7 @@ function App() {
             })
           )
             return;
-          (keep ? localStorage : sessionStorage).enter = "1";
+          write("enter", "1", keep ? "localStorage" : "sessionStorage");
           sign(true);
           T("Welcome to Freshmart!");
         }}
@@ -314,8 +319,8 @@ function App() {
           })}
           <button
             onClick={() => {
-              delete localStorage.enter;
-              delete sessionStorage.enter;
+              write("enter", null);
+              write("enter", null, "sessionStorage");
               go("Home");
               sign(false);
             }}

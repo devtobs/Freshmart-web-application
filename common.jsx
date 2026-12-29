@@ -10,7 +10,7 @@ import {
 export const Context = createContext(null),
   useApp = () => useContext(Context);
 export const money = (n) => "₦" + n.toLocaleString("en-NG"),
-  pic = (id) => "/" + id + ".jpg",
+  pic = (id) => window.photos?.[id] ?? "/" + id + ".jpg",
   cats = [
     "Groceries",
     "Electronics",

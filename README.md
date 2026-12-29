@@ -13,3 +13,9 @@ A multi-store shopping and seller prototype built with React and Vite. Use Node 
 One browser-local demo profile with three sample shops. Browser storage holds catalog images, orders and preferences. Use small images. Clearing site data resets the demo. Avoid personal data. Checkout and payout figures are simulated. There is no authentication, server, payment processor, live delivery coverage or AI service. The builder edits store details and accent color. Analytics uses summary totals.
 
 Layout follows the supplied screenshots with substitute Pexels and Unsplash photography. Numeric JPG filenames are Pexels photo IDs. The assistant uses local rules. Use sample details for sign-in or select a simulated social provider.
+
+## Signup development
+
+The React web demo uses JavaScript and TypeScript. When browser storage is unavailable, changes last only until reload. After npm run build, run python3 standalone.py to generate ../Fresh-Mart.html and node offline.mjs to test the three signup paths with storage disabled.
+
+SignupScreen.tsx is a starter React Native component sharing signup.ts with the web client. Supply register and onSuccess from a native host. Run npm run typecheck to check the TypeScript files. The independent Rust password validator is intended for future server integration. Run cargo test --manifest-path rust/Cargo.toml to check its rules.
