@@ -155,7 +155,11 @@ function App() {
               name: profile.name.trim(),
               role: profile.role,
               interests: profile.interests,
-              addresses: [profile.street + ", Lagos", ...d.addresses.slice(1)],
+              area: profile.city,
+              addresses: [
+                profile.street.trim() + ", " + profile.city,
+                ...d.addresses.slice(1),
+              ],
             })
           )
             return;
@@ -528,6 +532,7 @@ function App() {
         {toast && (
           <button
             className="toast"
+            aria-live="polite"
             onClick={() => (toast.startsWith("Order") ? go("Orders") : T(""))}
           >
             <Check />

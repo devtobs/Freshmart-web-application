@@ -26,6 +26,7 @@ export default function Auth({ enter }) {
     [profile, D] = useState({
       name: "Joseph Adebayo",
       role: 0,
+      city: "Lagos",
       street: "12 Marina Road, V.I",
       interests: ["Groceries"],
     }),
@@ -37,11 +38,13 @@ export default function Auth({ enter }) {
   function next(action = "email") {
     if (busy) return;
     M("");
-    if (setup && step < 4) return S(step + 1);
     B(action);
     setTimeout(() => {
       B(false);
-      if (up) {
+      if (setup && step < 4) {
+        S(step + 1);
+        window.scrollTo(0, 0);
+      } else if (up) {
         S(1);
         P("");
         window.scrollTo(0, 0);
@@ -152,7 +155,9 @@ export default function Auth({ enter }) {
                           <path d="M17 1q0 5-5 5 0-4 5-5M21 9q-5 4 0 8-3 7-6 5-3-1-6 0C3 24-1 3 10 7c4 2 6-4 11 2" />
                         </svg>
                       ) : (
-                        <strong aria-hidden="true" className="google">G</strong>
+                        <strong aria-hidden="true" className="google">
+                          G
+                        </strong>
                       )}
                       {busy === x
                         ? up
@@ -254,8 +259,20 @@ export default function Auth({ enter }) {
                 {field("Street address", MapPin, "street")}
                 <label>
                   City
-                  <select>
-                    <option>Lagos</option>
+                  <select
+                    value={profile.city}
+                    onChange={(e) => D({ ...profile, city: e.target.value })}
+                  >
+                    {[
+                      "Lagos",
+                      "Abuja",
+                      "Ibadan",
+                      "Port Harcourt",
+                      "Enugu",
+                      "Kano",
+                    ].map((city) => (
+                      <option key={city}>{city}</option>
+                    ))}
                   </select>
                 </label>
               </>
@@ -309,7 +326,9 @@ export default function Auth({ enter }) {
                       ? "Creating your account…"
                       : login
                         ? "Signing in…"
-                        : "Finishing up…"}
+                        : step < 4
+                          ? "Continuing…"
+                          : "Finishing up…"}
                   </>
                 ) : (
                   <>
