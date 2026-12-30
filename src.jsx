@@ -1,3 +1,4 @@
+import Splash from "./Splash";
 import { mergeCatalog } from "./catalog";
 import { read, write } from "./storage";
 import React, { useState, useEffect } from "react";
@@ -191,29 +192,38 @@ function App() {
         : [...d.likes, key],
     });
   }
+  const [intro, setIntro] = useState(
+    () =>
+      !signed && !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
   if (!signed)
     return (
-      <Auth
-        enter={(profile, keep) => {
-          if (
-            profile.street &&
-            !save({
-              name: profile.name.trim(),
-              role: profile.role,
-              interests: profile.interests,
-              area: profile.city,
-              addresses: [
-                profile.street.trim() + ", " + profile.city,
-                ...d.addresses.slice(1),
-              ],
-            })
-          )
-            return;
-          write("enter", "1", keep ? "localStorage" : "sessionStorage");
-          sign(true);
-          T("Welcome to Freshmart!");
-        }}
-      />
+      <>
+        {intro && <Splash finish={setIntro} />}
+        <div inert={intro}>
+          <Auth
+            enter={(profile, keep) => {
+              if (
+                profile.street &&
+                !save({
+                  name: profile.name.trim(),
+                  role: profile.role,
+                  interests: profile.interests,
+                  area: profile.city,
+                  addresses: [
+                    profile.street.trim() + ", " + profile.city,
+                    ...d.addresses.slice(1),
+                  ],
+                })
+              )
+                return;
+              write("enter", "1", keep ? "localStorage" : "sessionStorage");
+              sign(true);
+              T("Welcome to Freshmart!");
+            }}
+          />
+        </div>
+      </>
     );
   const nav = vendor
     ? [
