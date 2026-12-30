@@ -3,3 +3,4 @@ dist/
 rust/target/
 
 .env*
+!.env.example
