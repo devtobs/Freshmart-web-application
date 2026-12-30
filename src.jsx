@@ -1,3 +1,4 @@
+import { db, account, writer, catalog } from "./cloud";
 import Splash from "./Splash";
 import { mergeCatalog } from "./catalog";
 import { read, write } from "./storage";
@@ -55,11 +56,11 @@ const initial = {
   area: "Lagos Island, Lagos State",
 };
 function App() {
-  const [d, set] = useState(
-      () => JSON.parse(read("marts") || "null") || initial,
+  const [d, set] = useState(() =>
+      db ? initial : JSON.parse(read("marts") || "null") || initial,
     ),
     [signed, sign] = useState(
-      !!(read("enter", "sessionStorage") || read("enter")),
+      !db && !!(read("enter", "sessionStorage") || read("enter")),
     ),
     [route, R] = useState({ page: "Home" }),
     [modal, M] = useState(null),
@@ -88,6 +89,33 @@ function App() {
     first = d.name.split(" ")[0],
     owned = d.shops.filter((x) => x.mine),
     count = Object.values(d.cart).reduce((a, b) => a + b, 0);
+  const persist = React.useRef(null);
+  const [failure, fail] = useState("");
+  async function login(user) {
+    const row = await account(user, initial);
+    fail("");
+    persist.current = writer(row);
+    set(row.data);
+    sign(true);
+    T("Welcome to Freshmart!");
+  }
+  useEffect(() => {
+    if (!db) return;
+    db.auth
+      .getSession()
+      .then(({ data }) => data.session && login(data.session.user))
+      .catch((e) => fail(e.message));
+    const { data } = db.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") {
+        persist.current = null;
+        set(initial);
+        sign(false);
+        visit({ page: "Home" });
+        fail("");
+      }
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
   const [connected, connect] = useState(false);
   useEffect(() => {
     if (
@@ -103,10 +131,13 @@ function App() {
     )
       return;
     const controller = new AbortController();
-    fetch("/api/catalog", { signal: controller.signal })
+    (db
+      ? catalog(controller.signal)
+      : fetch("/api/catalog", { signal: controller.signal })
+    )
       .then(async (r) => {
-        if (!r.ok) throw Error();
-        const stores = await r.json();
+        if (!db && !r.ok) throw Error();
+        const stores = db ? r : await r.json();
         if (!Array.isArray(stores)) throw Error();
         if (!controller.signal.aborted) {
           connect(true);
@@ -114,12 +145,27 @@ function App() {
         }
       })
       .catch(() => {
-        if (!controller.signal.aborted) connect(false);
+        if (!controller.signal.aborted) {
+          connect(false);
+          if (db) T("Unable to refresh Marketplace. Please reload.");
+        }
       });
     return () => controller.abort();
   }, [signed, page]);
   function save(part) {
     let data = { ...d, ...part };
+    if (db) {
+      if (!persist.current || failure) return false;
+      persist
+        .current(data)
+        .catch(() =>
+          fail(
+            "Changes could not be saved. Reload to get the latest account data.",
+          ),
+        );
+      set(data);
+      return true;
+    }
     if (
       !write(
         "marts",
@@ -201,26 +247,35 @@ function App() {
       <>
         {intro && <Splash finish={setIntro} />}
         <div inert={intro}>
+          {failure && <p role="alert">{failure}</p>}
           <Auth
-            enter={(profile, keep) => {
-              if (
-                profile.street &&
-                !save({
-                  name: profile.name.trim(),
-                  role: profile.role,
-                  interests: profile.interests,
-                  area: profile.city,
-                  addresses: [
-                    profile.street.trim() + ", " + profile.city,
-                    ...d.addresses.slice(1),
-                  ],
-                })
-              )
-                return;
-              write("enter", "1", keep ? "localStorage" : "sessionStorage");
-              sign(true);
-              T("Welcome to Freshmart!");
-            }}
+            enter={
+              db
+                ? login
+                : (profile, keep) => {
+                    if (
+                      profile.street &&
+                      !save({
+                        name: profile.name.trim(),
+                        role: profile.role,
+                        interests: profile.interests,
+                        area: profile.city,
+                        addresses: [
+                          profile.street.trim() + ", " + profile.city,
+                          ...d.addresses.slice(1),
+                        ],
+                      })
+                    )
+                      return;
+                    write(
+                      "enter",
+                      "1",
+                      keep ? "localStorage" : "sessionStorage",
+                    );
+                    sign(true);
+                    T("Welcome to Freshmart!");
+                  }
+            }
           />
         </div>
       </>
@@ -280,6 +335,21 @@ function App() {
         avatar,
       }}
     >
+      {failure && (
+        <div
+          role="alert"
+          style={{
+            position: "fixed",
+            bottom: 10,
+            left: 12,
+            zIndex: 9999,
+            background: "#741a20",
+            padding: 16,
+          }}
+        >
+          {failure}
+        </div>
+      )}
       <div data-theme={d.theme} className={collapsed ? "collapsed" : ""}>
         <aside inert={!!modal} className={menu ? "show" : ""}>
           <div className="row">
@@ -390,6 +460,10 @@ function App() {
           })}
           <button
             onClick={() => {
+              if (db) {
+                db.auth.signOut({ scope: "local" });
+                return;
+              }
               write("enter", null);
               write("enter", null, "sessionStorage");
               go("Home");

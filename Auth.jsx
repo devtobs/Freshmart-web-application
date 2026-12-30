@@ -1,3 +1,4 @@
+import { db } from "./cloud";
 import { passwordChecks } from "./signup";
 import React, { useState } from "react";
 import {
@@ -24,10 +25,10 @@ export default function Auth({ enter }) {
     [busy, B] = useState(false),
     [keep, K] = useState(false),
     [profile, D] = useState({
-      name: "Joseph Adebayo",
+      name: db ? "" : "Joseph Adebayo",
       role: 0,
       city: "Lagos",
-      street: "12 Marina Road, V.I",
+      street: db ? "" : "12 Marina Road, V.I",
       interests: ["Groceries"],
     }),
     [message, M] = useState("");
@@ -35,10 +36,38 @@ export default function Auth({ enter }) {
     login = step < 0,
     setup = step > 0,
     checks = passwordChecks(pw);
-  function next(action = "email") {
+  async function next(action = "email") {
     if (busy) return;
     M("");
     B(action);
+    if (db && (login || step === 4)) {
+      try {
+        const { data, error } = login
+          ? await db.auth.signInWithPassword({
+              email: profile.email.trim(),
+              password: pw,
+            })
+          : await db.auth.signUp({
+              email: profile.email.trim(),
+              password: pw,
+              options: {
+                data: { freshmart: profile },
+                emailRedirectTo: location.origin,
+              },
+            });
+        if (error) throw error;
+        if (!data.session) {
+          S(-1);
+          P("");
+          M("Check your email to confirm your account, then sign in.");
+        } else await enter(data.user);
+      } catch (e) {
+        M(e.message);
+      } finally {
+        B(false);
+      }
+      return;
+    }
     setTimeout(() => {
       B(false);
       if (setup && step < 4) {
@@ -46,7 +75,7 @@ export default function Auth({ enter }) {
         window.scrollTo(0, 0);
       } else if (up) {
         S(1);
-        P("");
+        if (!db) P("");
         window.scrollTo(0, 0);
       } else enter(login ? {} : profile, keep);
     }, 280);
@@ -140,40 +169,44 @@ export default function Auth({ enter }) {
             </p>
             {!setup && (
               <>
-                <div className="pair">
-                  {["Google", "Apple"].map((x, i) => (
-                    <button
-                      type="button"
-                      key={x}
-                      onClick={() => next(x)}
-                      aria-busy={busy === x}
-                    >
-                      {busy === x ? (
-                        <LoaderCircle className="spin" />
-                      ) : i ? (
-                        <svg viewBox="0 0 24 24" fill="currentColor">
-                          <path d="M17 1q0 5-5 5 0-4 5-5M21 9q-5 4 0 8-3 7-6 5-3-1-6 0C3 24-1 3 10 7c4 2 6-4 11 2" />
-                        </svg>
-                      ) : (
-                        <strong aria-hidden="true" className="google">
-                          G
-                        </strong>
-                      )}
-                      {busy === x
-                        ? up
-                          ? "Creating account…"
-                          : "Signing in…"
-                        : (up ? "Sign up with " : "Sign in with ") + x}
-                    </button>
-                  ))}
-                </div>
-                <div className="or">
-                  <span>Or</span>
-                </div>
+                {!db && (
+                  <>
+                    <div className="pair">
+                      {["Google", "Apple"].map((x, i) => (
+                        <button
+                          type="button"
+                          key={x}
+                          onClick={() => next(x)}
+                          aria-busy={busy === x}
+                        >
+                          {busy === x ? (
+                            <LoaderCircle className="spin" />
+                          ) : i ? (
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                              <path d="M17 1q0 5-5 5 0-4 5-5M21 9q-5 4 0 8-3 7-6 5-3-1-6 0C3 24-1 3 10 7c4 2 6-4 11 2" />
+                            </svg>
+                          ) : (
+                            <strong aria-hidden="true" className="google">
+                              G
+                            </strong>
+                          )}
+                          {busy === x
+                            ? up
+                              ? "Creating account…"
+                              : "Signing in…"
+                            : (up ? "Sign up with " : "Sign in with ") + x}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="or">
+                      <span>Or</span>
+                    </div>
+                  </>
+                )}
                 {field(
                   "Email address",
                   Mail,
-                  null,
+                  "email",
                   "James@example.com",
                   "email",
                 )}
@@ -197,27 +230,29 @@ export default function Auth({ enter }) {
                       }
                     </small>
                   ))}
-                <div className="row">
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={keep}
-                      onChange={(e) => K(e.target.checked)}
-                    />{" "}
-                    Keep me signed in
-                  </label>
-                  <button
-                    type="button"
-                    className="push"
-                    onClick={() =>
-                      M(
-                        "Demo only. Use any sample email and password to sign in.",
-                      )
-                    }
-                  >
-                    Forgot password?
-                  </button>
-                </div>
+                {!db && (
+                  <div className="row">
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={keep}
+                        onChange={(e) => K(e.target.checked)}
+                      />{" "}
+                      Keep me signed in
+                    </label>
+                    <button
+                      type="button"
+                      className="push"
+                      onClick={() =>
+                        M(
+                          "Demo only. Use any sample email and password to sign in.",
+                        )
+                      }
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                )}
               </>
             )}
             {step === 1 && (
@@ -361,11 +396,13 @@ export default function Auth({ enter }) {
             )}
           </fieldset>
         </form>
-        <footer>
-          Interactive demo · Use sample details only.
-          <br />
-          Sign-in and social providers are simulated.
-        </footer>
+        {!db && (
+          <footer>
+            Interactive demo · Use sample details only.
+            <br />
+            Sign-in and social providers are simulated.
+          </footer>
+        )}
       </section>
       <section
         className="poster"

@@ -25,3 +25,9 @@ SignupScreen.tsx is a starter React Native component sharing signup.ts with the 
 Connect a private Vercel Blob store to this project using the default BLOB_READ_WRITE_TOKEN variable. Set CATALOG_PUBLISH_KEY to a long random secret in Vercel's production environment and redeploy. Keep both values out of Git and client configuration. Only the project operator should have the publishing key.
 
 Open Catalog, select Publish store to Marketplace, and enter the publishing key. This publishes a public snapshot of the store name, category, color, open status, delivery fee, product names, prices, stock and photos. Repeat after changes, including closing a store. Other browsers load the snapshot on entering Marketplace. The preview reads up to 50 stores and each upload must fit Vercel's request size limit. Store editing and purchases remain browser-local. There is no automatic stock reconciliation or per-vendor authentication. For testing, run npm run build followed by node catalog-test.mjs for a two-browser test with a mocked catalog endpoint.
+
+## Supabase mode
+
+The local demo notes above apply when both Vite variables are absent. Configure VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY before building. Apply supabase/migrations to a fresh project and allow the deployed origin under Authentication > URL Configuration. Only use the public publishable key.
+
+Email signup completes after onboarding. Confirm email when prompted. Existing demo data is separate. The private profiles row holds each account snapshot including preferences, images and simulated order history. A trigger projects owned listings into stores and products. Edit through the vendor interface, since subsequent catalog changes overwrite those projections. Only open stores and their products are readable across accounts. Shared order processing, payment, stock reservation and fulfillment are still simulated. Keep images small.

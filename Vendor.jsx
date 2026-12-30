@@ -1,3 +1,4 @@
+import { db } from "./cloud";
 import React, { useState } from "react";
 import {
   Plus,
@@ -81,6 +82,7 @@ export function Wizard() {
         fee: 500,
         open: true,
         mine: true,
+        uid: db ? crypto.randomUUID() : undefined,
       };
     const products = items
       .filter((p) => p.name?.trim())
@@ -391,6 +393,14 @@ export function Editor() {
 function Publish({ store, rows }) {
   const { connected, d, save } = useApp();
   const [message, status] = useState("");
+  if (db)
+    return (
+      <p>
+        {store.open
+          ? "Open stores appear in Marketplace automatically."
+          : "Store closed"}
+      </p>
+    );
   if (!connected)
     return <p>Local preview only. Shared catalog storage is unavailable.</p>;
   return (
